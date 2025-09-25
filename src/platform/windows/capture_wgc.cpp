@@ -18,47 +18,19 @@
 #include <winrt/windows.foundation.metadata.h>
 #include <winrt/windows.graphics.directx.direct3d11.h>
 
-namespace platf {
-  using namespace std::literals;
-}
+#include "capture_wgc.h"
 
-namespace winrt {
-  using namespace Windows::Foundation;
-  using namespace Windows::Foundation::Metadata;
-  using namespace Windows::Graphics::Capture;
-  using namespace Windows::Graphics::DirectX::Direct3D11;
+#include "display.h"
+#include "misc.h"
+#include "src/logging.h"
 
-  extern "C" {
-    HRESULT __stdcall CreateDirect3D11DeviceFromDXGIDevice(::IDXGIDevice *dxgiDevice, ::IInspectable **graphicsDevice);
-  }
+// Gross hack to work around MINGW-packages#22160
+#define ____FIReference_1_boolean_INTERFACE_DEFINED__
 
-  /**
-   * Windows structures sometimes have compile-time GUIDs. GCC supports this, but in a roundabout way.
-   * If WINRT_IMPL_HAS_DECLSPEC_UUID is true, then the compiler supports adding this attribute to a struct. For example, Visual Studio.
-   * If not, then MinGW GCC has a workaround to assign a GUID to a structure.
-   */
-  struct
-#if WINRT_IMPL_HAS_DECLSPEC_UUID
-    __declspec(uuid("A9B3D012-3DF2-4EE3-B8D1-8695F457D3C1"))
-#endif
-    IDirect3DDxgiInterfaceAccess: ::IUnknown {
-    virtual HRESULT __stdcall GetInterface(REFIID id, void **object) = 0;
-  };
-}  // namespace winrt
-#if !WINRT_IMPL_HAS_DECLSPEC_UUID
-static constexpr GUID GUID__IDirect3DDxgiInterfaceAccess = {
-  0xA9B3D012,
-  0x3DF2,
-  0x4EE3,
-  {0xB8, 0xD1, 0x86, 0x95, 0xF4, 0x57, 0xD3, 0xC1}
-  // compare with __declspec(uuid(...)) for the struct above.
-};
-
-template<>
-constexpr auto __mingw_uuidof<winrt::IDirect3DDxgiInterfaceAccess>() -> GUID const & {
-  return GUID__IDirect3DDxgiInterfaceAccess;
-}
-#endif
+#include <Windows.Graphics.Capture.Interop.h>
+#include <winrt/windows.foundation.h>
+#include <winrt/windows.foundation.metadata.h>
+#include <winrt/windows.graphics.directx.direct3d11.h>
 
 namespace platf::dxgi {
   wgc_capture_t::wgc_capture_t() {
@@ -77,10 +49,6 @@ namespace platf::dxgi {
     frame_pool = nullptr;
   }
 
-  /**
-   * @brief Initialize the Windows.Graphics.Capture backend.
-   * @return 0 on success, -1 on failure.
-   */
   int wgc_capture_t::init(display_base_t *display, const ::video::config_t &config) {
     HRESULT status;
     dxgi::dxgi_t dxgi;
